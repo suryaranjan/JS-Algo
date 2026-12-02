@@ -1,0 +1,111 @@
+// src/context/SelectorContext.tsx
+
+import {
+  createContext,
+  useContextSelector,
+} from "use-context-selector";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+type User = {
+  id: number;
+  name: string;
+};
+
+type AppContextValue = {
+  count: number;
+  user: User | null;
+  increment: () => void;
+  setUser: (user: User | null) => void;
+};
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppContextProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [count, setCount] = useState(0);
+  const [user, setUser] = useState<User | null>(null);
+
+  const increment = useCallback(() => {
+    setCount((current) => current + 1);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      count,
+      user,
+      increment,
+      setUser,
+    }),
+    [count, user, increment],
+  );
+
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+function useRequiredSelector<T>(
+  selector: (value: AppContextValue) => T,
+) {
+  return useContextSelector(AppContext, (value) => {
+    if (!value) {
+      throw new Error(
+        "Selector must be used inside AppContextProvider",
+      );
+    }
+
+    return selector(value);
+  });
+}
+
+export function CountDisplay() {
+  const count = useRequiredSelector((state) => state.count);
+
+  console.log("CountDisplay rendered");
+
+  return <h2>Count: {count}</h2>;
+}
+
+export function IncrementButton() {
+  const increment = useRequiredSelector(
+    (state) => state.increment,
+  );
+
+  console.log("IncrementButton rendered");
+
+  return <button onClick={increment}>Increment</button>;
+}
+
+export function UserProfile() {
+  const user = useRequiredSelector((state) => state.user);
+  const setUser = useRequiredSelector((state) => state.setUser);
+
+  console.log("UserProfile rendered");
+
+  return (
+    <section>
+      <p>{user ? user.name : "Not signed in"}</p>
+
+      <button
+        onClick={() =>
+          setUser({
+            id: 1,
+            name: "Surya",
+          })
+        }
+      >
+        Sign in
+      </button>
+    </section>
+  );
+}
