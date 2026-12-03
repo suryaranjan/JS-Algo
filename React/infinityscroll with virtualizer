@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useRef } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useVirtualizer } from "@tanstack/react-virtual";
+
+const fetchUsers = async ({ pageParam = 1 }) => {
+  const response = await fetch(
+    `/api/users?page=${pageParam}&limit=50`
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch users");
+  }
+
+  return response.json();
+};
+
+export default function UserList() {
+  const parentRef = useRef(null);
+
+  // -------------------------------
+  // 1. Infinite Query
+  // -------------------------------
+
+  const {
+    data,
+    isLoading,
+    isError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["users"],
+
+    queryFn: fetchUsers,
+
+    initialPageParam: 1,
+
+    getNextPageParam: (lastPage) => {
+      return lastPage.hasMore
+        ? lastPage.page + 1
+        : undefined;
+    },
+  });
+
+  // -------------------------------
+  // 2. Flatten all fetched pages
+  // -------------------------------
+
+  const users = useMemo(() => {
+    return data?.pages.flatMap((page) => page.users) ?? [];
+  }, [data]);
+
+  // -------------------------------
+  // 3. Virtualizer
+  // -------------------------------
+
+  const virtualizer = useVirtualizer({
+    count: users.length,
+
+    getScrollElement: () => parentRef.current,
+
+    estimateSize: () => 60,
+
+    overscan: 5,
+  });
+
+  const virtualItems = virtualizer.getVirtualItems();
+
+  // -------------------------------
+  // 4. Detect when near bottom
+  // -------------------------------
+
+  useEffect(() => {
+    const lastItem =
+      virtualItems[virtualItems.length - 1];
+
+    if (!lastItem) {
+      return;
+    }
+
+    const isNearBottom =
+      lastItem.index >= users.length - 5;
+
+    if (
+      isNearBottom &&
+      hasNextPage &&
+      !isFetchingNextPage
+    ) {
+      fetchNextPage();
+    }
+  }, [
+    virtualItems,
+    users.length,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  ]);
+
+  // -------------------------------
+  // 5. Loading / Error
+  // -------------------------------
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (isError) {
+    return <div>Something went wrong.</div>;
+  }
+
+  // -------------------------------
+  // 6. Render virtual list
+  // -------------------------------
+
+  return (
+    <div>
+      <div
+        ref={parentRef}
+        style={{
+          height: "500px",
+          overflow: "auto",
+          border: "1px solid #ccc",
+        }}
+      >
+        <div
+          style={{
+            height: `${virtualizer.getTotalSize()}px`,
+            width: "100%",
+            position: "relative",
+          }}
+        >
+          {virtualItems.map((virtualItem) => {
+            const user =
+              users[virtualItem.index];
+
+            return (
+              <div
+                key={user.id}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+
+                  height: `${virtualItem.size}px`,
+
+                  transform: `translateY(
+                    ${virtualItem.start}px
+                  )`,
+
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "0 16px",
+                  boxSizing: "border-box",
+                  borderBottom: "1px solid #eee",
+                }}
+              >
+                <strong>{user.name}</strong>
+
+                <span
+                  style={{
+                    marginLeft: "10px",
+                    color: "#666",
+                  }}
+                >
+                  {user.email}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {isFetchingNextPage && (
+        <div>Loading more...</div>
+      )}
+
+      {!hasNextPage && (
+        <div>No more users.</div>
+      )}
+    </div>
+  );
+}
