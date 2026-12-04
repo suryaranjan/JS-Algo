@@ -25,13 +25,18 @@ const queryClient = useQueryClient();
 
 const createUserMutation = useMutation({
   mutationFn: createUser,
-  onMutate: () => {
+  onMutate: (payload) => {
     queryClient.inavlidateQueries({  //this will invalidate the cache we have using users. as we created a new user. it will mark it as invalidate cache, so next time it will refetch
-      queryKeys: ["user"]
-    })
+      queryKey: ["user"]
+    }),
+    queryClient.cancelQueries({
+      queryKey: ["user"]
+    }),
+    queryClient.setQueryData(["users", data])
+    queryClient.getQueryData(["user"])
   },
   onSuccess, //request succeded
-  onError, //request failed
+  onError : (_error, _payload, context), //request failed -> queryClient.setQueryData(["users"],context.previousData)
   onSettled //kind of a finally
 })
 createUserMutation.mutate({
