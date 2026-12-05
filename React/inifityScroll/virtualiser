@@ -1,0 +1,165 @@
+import { useEffect, useRef } from "react";
+
+import { useInfiniteQuery }
+from "@tanstack/react-query";
+
+import { useVirtualizer }
+from "@tanstack/react-virtual";
+
+import { getUsers }
+from "./api/users";
+
+export default function UsersList() {
+  const parentRef = useRef(null);
+
+  const {
+    data,
+    status,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["users"],
+
+    queryFn: getUsers,
+
+    initialPageParam: 1,
+
+    getNextPageParam: (
+      lastPage,
+      pages
+    ) => {
+      const loadedUsers =
+        pages.flatMap(
+          page => page.users
+        ).length;
+
+      return loadedUsers <
+        lastPage.total
+        ? lastPage.nextPage
+        : undefined;
+    },
+  });
+
+  const users =
+    data?.pages.flatMap(
+      page => page.users
+    ) ?? [];
+
+  const rowVirtualizer =
+    useVirtualizer({
+      count: users.length,
+
+      getScrollElement: () =>
+        parentRef.current,
+
+      estimateSize: () => 70,
+
+      overscan: 5,
+    });
+
+  useEffect(() => {
+    const virtualItems =
+      rowVirtualizer.getVirtualItems();
+
+    const lastItem =
+      virtualItems[
+        virtualItems.length - 1
+      ];
+
+    if (!lastItem) return;
+
+    if (
+      lastItem.index >=
+        users.length - 3 &&
+      hasNextPage &&
+      !isFetchingNextPage
+    ) {
+      fetchNextPage();
+    }
+  }, [
+    users.length,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    rowVirtualizer,
+  ]);
+
+  if (status === "pending") {
+    return <div>Loading...</div>;
+  }
+
+  if (status === "error") {
+    return <div>Error</div>;
+  }
+
+  return (
+    <div
+      ref={parentRef}
+      style={{
+        height: "600px",
+        overflow: "auto",
+        border: "1px solid #ddd",
+      }}
+    >
+      <div
+        style={{
+          height:
+            rowVirtualizer.getTotalSize(),
+          position: "relative",
+        }}
+      >
+        {rowVirtualizer
+          .getVirtualItems()
+          .map((virtualRow) => {
+            const user =
+              users[
+                virtualRow.index
+              ];
+
+            return (
+              <div
+                key={virtualRow.key}
+                style={{
+                  position:
+                    "absolute",
+
+                  top: 0,
+
+                  left: 0,
+
+                  width: "100%",
+
+                  height:
+                    virtualRow.size,
+
+                  transform: `translateY(${virtualRow.start}px)`,
+
+                  borderBottom:
+                    "1px solid #eee",
+
+                  display: "flex",
+
+                  alignItems:
+                    "center",
+
+                  padding:
+                    "0 16px",
+                }}
+              >
+                <strong>
+                  {user.firstName}
+                </strong>
+              </div>
+            );
+          })}
+      </div>
+
+      {isFetchingNextPage && (
+        <div>
+          Loading more...
+        </div>
+      )}
+    </div>
+  );
+}
