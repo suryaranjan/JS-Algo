@@ -34,3 +34,35 @@ const map = new Map([
   const mapKeys = map.keys()
   const values = map.values()
   const entries = map.entries() //[key, value]
+
+
+
+//NAN behaviour as key in map
+
+const map = new Map();
+
+map.set(NaN, "Not a number");
+
+console.log(map.get(NaN));
+
+
+
+//Map behviour with set
+
+const map = new Map();
+
+map.set("A", 1);
+map.set("B", 2);
+map.set("C", 3);
+
+map.set("A", 100);
+
+console.log([...map.keys()]);
+["A", "B", "C"]
+
+but
+map.delete("A");
+map.set("A", 100);
+
+console.log([...map.keys()]);
+["B", "C", "A"]
