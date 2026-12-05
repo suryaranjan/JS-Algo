@@ -1,0 +1,13 @@
+// javascript basics for interview prep
+
+Object = hasOwn, hasOwnProperty for to check in own property
+key in object to check in prototype chain as well
+// object seal - change values can't change structure
+// object freeze - can't update or add
+object.isFreeze, object.isSeal - > shallow apply to object not deep
+structuredClone(obj) - for deep copy
+
+
+for of - iterate through iterable items - array, set, map
+for in - iterate through properties of an item - object
+for Each - call for each item in 
