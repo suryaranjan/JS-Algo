@@ -1,0 +1,36 @@
+set - collection 
+const a  = new Set(array);
+
+
+convert an array to unique/ or remove duplicates from an array
+const unique = [... new Set(array)];
+
+set.add(value)
+set.has(value)
+set.delete(value)
+set.size
+set.clear() to empty
+
+Map -> key, value pair collection
+
+const map = new Map()
+map.set(key, value)
+map.get(key)
+map.has(key)
+map.delete(key)
+map.size
+map.clear()
+
+
+const map = new Map([
+  [key, value],[key1,value1],[key2, value2]
+  ])
+
+
+  # iteration in map
+  for(const [key, value] of map)
+    console.log(key, value)
+
+  const mapKeys = map.keys()
+  const values = map.values()
+  const entries = map.entries() //[key, value]
