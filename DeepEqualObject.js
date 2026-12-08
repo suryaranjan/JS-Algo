@@ -30,3 +30,43 @@ const deepEqual = (obj1, obj2) => {
     
     return true;
 }
+
+
+// For advance version
+function deepEqual(a, b, visited = new WeakMap()) {
+  if (a === b) return true;
+
+  if (
+    a === null ||
+    b === null ||
+    typeof a !== "object" ||
+    typeof b !== "object"
+  ) {
+    return false;
+  }
+
+  if (visited.get(a) === b) {
+    return true;
+  }
+
+  visited.set(a, b);
+
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+
+  if (keysA.length !== keysB.length) {
+    return false;
+  }
+
+  for (const key of keysA) {
+    if (!(key in b)) {
+      return false;
+    }
+
+    if (!deepEqual(a[key], b[key], visited)) {
+      return false;
+    }
+  }
+
+  return true;
+}
