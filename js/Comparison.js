@@ -1,6 +1,34 @@
 console.log(null == undefined);   // true   (loose equality treats them as equal)
 console.log(null === undefined);  // false  (different types)
 console.log(Object.is(null, undefined)); // false
+undefined === undefined // true
+undefined == undefined  // true
+
+Object.is(null, null)       // true
+Object.is(undefined, undefined) // true
+Object.is(null, undefined)  // false
+
+Object.is(NaN, NaN)         // true
+NaN === NaN                 // false
+
+Object.is(+0, -0)           // false
++0 === -0                   // true
+
+null === null           // true
+null == null            // true
+
+null === undefined      // false
+null == undefined       // true
+
+null == 0          // false
+undefined == 0     // false
+null == false      // false
+undefined == false // false
+typeof null
+// object
+
+typeof undefined
+// undefined
 
 console.log(NaN == NaN);          // false  (NaN is never equal to itself)
 console.log(NaN === NaN);         // false
